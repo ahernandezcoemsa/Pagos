@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>COEMSA Pagos · Demostración</title><style>:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Arial,sans-serif;background:#f4f5f8;color:#1f2430}
+header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:#172b4d;color:#fff}
+header b{font-size:17px;margin-right:16px}
+header a{color:#cdd7ea;text-decoration:none;padding:6px 11px;border-radius:6px}
+header a.activo{background:#2f4a7a;color:#fff}
+header .yo{margin-left:auto;font-size:13px;color:#cdd7ea}
+main{padding:18px;max-width:1500px;margin:auto}
+h1{font-size:20px;margin:0 0 14px}h2{font-size:15px;margin:22px 0 8px}
+.caja{background:#fff;border:1px solid #e1e4ec;border-radius:10px;padding:16px;margin-bottom:14px}
+.login{max-width:380px;margin:9vh auto}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#5b6477;font-weight:600}
+input,select,textarea{font:inherit;color:#1f2430;border:1px solid #c9cfdb;border-radius:6px;padding:6px 8px;background:#fff;min-width:0}
+input:disabled,select:disabled{background:#eef0f4}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.ancho{grid-column:1/-1}
+input[type=file]{width:100%}
+button,.boton{font:inherit;border:1px solid #c9cfdb;background:#fff;border-radius:6px;padding:7px 13px;cursor:pointer;color:#1f2430;text-decoration:none;display:inline-block}
+button.p{background:#0b66e4;border-color:#0b66e4;color:#fff}
+button.ok{background:#00854d;border-color:#00854d;color:#fff}
+button.no{color:#b42318;border-color:#f0b4ae}
+button:disabled{opacity:.5;cursor:wait}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.tabla{overflow-x:auto;background:#fff;border:1px solid #e1e4ec;border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 9px;border-bottom:1px solid #eceef3;text-align:left;vertical-align:top}
+th{font-size:12px;color:#5b6477;white-space:nowrap;background:#fafbfc}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.clic{cursor:pointer}tr.clic:hover{background:#f0f6ff}
+.grupo{margin-bottom:18px}.grupo h2{margin:0 0 6px;border-left:6px solid;padding-left:8px}
+.pastilla{display:inline-block;min-width:92px;text-align:center;padding:3px 9px;border-radius:4px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.gris{background:#8a91a1}.ambar{background:#b26a00}.verde{background:#00854d}.azul{background:#0b66e4}.rojo{background:#c4314b}.morado{background:#6e45c2}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:10px;overflow-x:auto}
+.col{background:#e9ebf1;border-radius:8px;padding:8px}
+.ficha{background:#fff;border-radius:7px;padding:9px;margin-top:8px;cursor:pointer;box-shadow:0 1px 2px #0002}
+.alerta{background:#fff4e5;border:1px solid #f2c777;border-radius:8px;padding:9px 13px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e1e4ec;border-radius:10px;padding:12px}
+.kpi strong{display:block;font-size:22px}.kpi span{font-size:12px;color:#5b6477}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.fila-barra{display:grid;grid-template-columns:38% 1fr 118px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.fila-barra div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pista{height:14px}.relleno{height:100%;background:#2a78d6;border-radius:0 4px 4px 0;min-width:2px}
+.fila-barra .v{text-align:right;font-variant-numeric:tabular-nums}
+.renglon{border:1px solid #dfe3ec;border-radius:8px;padding:10px;margin-bottom:10px}
+.total{font-size:22px;font-weight:700}
+.nota{font-size:12px;color:#5b6477}
+dialog{border:0;border-radius:10px;padding:18px;width:min(640px,94vw);box-shadow:0 10px 50px #0005}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99;max-width:90vw}
+#toast div{background:#1f2430;color:#fff;padding:10px 16px;border-radius:8px;margin-top:6px}
+#toast div.mal{background:#b42318}
+@media(max-width:600px){.dos{grid-template-columns:1fr}main{padding:10px}}
+
+header .yo button{display:none}</style></head><body><div style="position:sticky;top:0;z-index:5;background:#fff4c2;color:#3d3200;padding:7px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<b>DEMOSTRACIÓN · datos ficticios, nada se guarda</b><label style="flex-direction:row;align-items:center;gap:6px;color:#3d3200">Ver como <select id="quien"></select></label></div><div id="app"></div><div id="toast" role="status"></div><script>"use strict";
+// Servidor simulado: todo vive en la memoria de esta página, con datos ficticios.
+(() => {
+const D = n => new Date(Date.now() + n * 864e5).toLocaleDateString("en-CA");
+const clabe = b => b + (10 - [...b].reduce((a, d, i) => a + (d * [3, 7, 1][i % 3]) % 10, 0) % 10) % 10;
+const PERS = [
+  { id: 1, nombre: "Humberto García", rol: "Operador" }, { id: 2, nombre: "Abel Rodríguez", rol: "Autorizador A" },
+  { id: 3, nombre: "Wolfgang von der Rosen", rol: "Administrador", tambien_aut1: 1 },
+  { id: 4, nombre: "Oscar Navarro Soto", rol: "Autorizador Final" }, { id: 5, nombre: "Otilia González", rol: "Tesorera" },
+  { id: 6, nombre: "Estefanía Cruz", rol: "Administrador" }, { id: 7, nombre: "Oscar Navarro Lazo", rol: "Autorizador Final" }];
+let yo = PERS[0], sig = 100;
+const nom = id => (PERS.find(p => p.id === id) || {}).nombre || "";
+const prov = ["Boletos del Centro", "Refacciones Ejemplo", "Pinturas Demostración", "Papelería Ficticia", "Mantenimiento Modelo"].map((n, i) => ({
+  id: i + 1, razon_social: n + " SA de CV", nombre: n, rfc: "DEM01010" + i + "AA1", cuenta_contable: i < 2 ? "2100-00" + i : "", banco: "Banco Demo", cuenta: "",
+  clabe: clabe("0001800000000000" + i), beneficiario: n + " SA de CV", activo: 1, clabe_ok: true, categoria: "Demostración" }));
+const mat = [["1-001", "BOLETO EN ROLLO", "BOLETO", "1210-004-000"], ["3-001", "CINTA ADHESIVA", "PAPELERIA", "1190-001-002"], ["4-001", "PINTURA DE TRÁFICO", "MANTENIMIENTO", "6100-057-000"], ["5-001", "REFACCIÓN DE BARRERA", "REFACCIONES", "6100-058-000"]]
+  .map((m, i) => ({ id: i + 1, clave: m[0], descripcion: m[1], linea: m[2], cuenta_contable: m[3], unidad: "pz", ultimo_costo: "100", activo: 1 }));
+const lista = a => a.map((n, i) => ({ id: i + 1, nombre: n, rfc: "", activo: 1 }));
+const cat = { proveedores: prov, materiales: mat, empresas: [["Coemsa Estacionamientos Especializados, S.A. de C.V.", "CEE170711BBA"], ["Coemsa Estacionamientos, S.A. de C.V.", "CES170712LC0"], ["Parke Estacionamientos, S.A. de C.V.", "PES250321N79"]].map((e, i) => ({ id: i + 1, nombre: e[0], rfc: e[1], activo: 1 })),
+  departamentos: lista(["Administración", "Contabilidad", "Mantenimiento", "Operaciones", "Sistemas", "Tesorería"]),
+  conceptos: lista(["Pago a proveedor", "Reposición de fondo de caja", "Anticipo", "Reembolso de gastos", "Viáticos"]) };
+const archivos = {};
+const sols = [];
+function crear(p, imp, estado, extra = {}) {
+  const P = prov[p], iva = Math.round(imp * .16), tipo = extra.tipo || "factura", id = sols.length + 1;
+  const s = { id, empresa_id: 1 + id % 3, fecha: D(-id), solicitante_id: 1, proveedor_id: P.id, a_nombre_de: P.razon_social, metodo_pago: "PUE", forma_pago: "Transferencia",
+    concepto: "Pago a proveedor", centro_costos: ["Plaza Norte", "Plaza Sur", "Corporativo"][id % 3], concepto_general: "Ejemplo", banco: P.banco, cuenta: "", clabe: P.clabe, beneficiario: P.beneficiario,
+    fecha_pago: D(5 - id % 4), estado, contab_estado: "pendiente", pago_estado: "pendiente", motivo: null,
+    liberada_en: estado === "borrador" ? null : D(-12) + "T10:00:00", bit: [],
+    lineas: [{ id: ++sig, tipo, fecha: D(-id - 1), folio: "F" + (200 + id), departamento: ["Operaciones", "Mantenimiento", "Sistemas"][p % 3], descripcion: mat[p % 4].descripcion,
+      material_clave: mat[p % 4].clave, cuenta_contable: mat[p % 4].cuenta_contable, importe: imp, iva, ieps: 0, retenciones: 0, total: imp + iva }] };
+  if (["por_aut2", "autorizada"].includes(estado)) Object.assign(s, { aut1_por: 2, aut1_en: D(-2) });
+  if (estado === "autorizada") Object.assign(s, { aut2_por: 4, aut2_en: D(-1) });
+  Object.assign(s, extra); s.total = s.lineas[0].total; sols.push(s);
+}
+crear(0, 1850000, "borrador"); crear(1, 742000, "por_aut1"); crear(2, 3120000, "por_aut2"); crear(3, 215000, "autorizada");
+crear(4, 980000, "autorizada", { pago_estado: "programado", programado_para: D(2) });
+crear(1, 456000, "autorizada", { pago_estado: "pagado", pagado_fecha: D(-11), pago_referencia: "DEMO-01", pagado_por: 5, tipo: "pendiente" });
+crear(0, 2240000, "autorizada", { pago_estado: "pagado", pagado_fecha: D(-3), pago_referencia: "DEMO-02", pagado_por: 5, contab_estado: "registrado", contab_tipo: "Gasto", poliza: "D-15", contab_por: 6, contab_en: D(-2) });
+
+const todo = () => ["Autorizador A", "Autorizador Final", "Tesorera", "Administrador"].includes(yo.rol);
+const captura = () => ["Operador", "Administrador", "Tesorera"].includes(yo.rol);
+function acciones(s) {
+  const a = [], mia = s.solicitante_id === yo.id, e = s.estado;
+  if (e === "borrador" && mia) a.push("editar", "liberar", "cancelar");
+  if (e === "por_aut1" && (yo.rol === "Autorizador A" || yo.tambien_aut1) && !mia) a.push("autorizar", "devolver", "rechazar");
+  if (e === "por_aut2" && yo.rol === "Autorizador Final" && !mia) a.push("autorizar", "devolver", "rechazar");
+  if (e === "autorizada") {
+    if (yo.rol === "Administrador" && s.contab_estado === "pendiente") a.push("contabilizar");
+    if (yo.rol === "Tesorera" && s.pago_estado !== "pagado") a.push("programar", "pagar");
+    if ((mia || yo.rol === "Administrador") && s.lineas.some(l => l.tipo !== "factura" && !l.comprobada_en)) a.push("comprobar");
+  }
+  return a;
+}
+function vista(s) {
+  const por = s.lineas.filter(l => l.tipo !== "factura" && !l.comprobada_en).reduce((a, l) => a + l.total, 0);
+  let vence = null;
+  if (s.pagado_fecha && por) { const d = new Date(s.pagado_fecha + "T12:00:00"); for (let n = 5; n;) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } vence = d.toLocaleDateString("en-CA"); }
+  return { ...s, empresa: (cat.empresas.find(e => e.id === +s.empresa_id) || {}).nombre || "", solicitante_nombre: nom(s.solicitante_id), aut1_por_nombre: nom(s.aut1_por), aut2_por_nombre: nom(s.aut2_por), contab_por_nombre: nom(s.contab_por),
+    acciones: acciones(s), por_comprobar: por, vence_comprobar: vence, comprobacion_vencida: !!vence && vence < D(0), bitacora: s.bit,
+    letra: "(El importe con letra se genera en la aplicación instalada)",
+    avisos: (() => { const p = prov.find(x => x.id === s.proveedor_id), v = [];
+      if (!p) v.push("Proveedor nuevo: no está en el catálogo."); else { if (!p.cuenta_contable) v.push("El proveedor no tiene cuenta contable asignada.");
+        if (s.estado !== "autorizada" && ["banco", "clabe", "beneficiario"].some(k => (s[k] || "") !== (p[k] || ""))) v.push("DATOS BANCARIOS DISTINTOS A LOS DEL CATÁLOGO: confirme con el proveedor por teléfono."); }
+      return v; })() };
+}
+function leerXml(t) {
+  const x = new DOMParser().parseFromString(t, "text/xml"), r = x.documentElement;
+  if (r.localName !== "Comprobante") throw "El XML no es un CFDI.";
+  const hijo = n => [...r.children].find(e => e.localName === n), c = v => Math.round((+v || 0) * 100);
+  const imp = [...(hijo("Impuestos")?.getElementsByTagName("*") || [])];
+  const suma = f => imp.filter(f).reduce((a, e) => a + c(e.getAttribute("Importe")), 0);
+  return { fecha: (r.getAttribute("Fecha") || "").slice(0, 10), folio: (r.getAttribute("Serie") || "") + (r.getAttribute("Folio") || ""),
+    importe: c(r.getAttribute("SubTotal")) - c(r.getAttribute("Descuento")), total: c(r.getAttribute("Total")),
+    iva: suma(e => e.localName === "Traslado" && e.getAttribute("Impuesto") === "002"), ieps: suma(e => e.localName === "Traslado" && e.getAttribute("Impuesto") === "003"),
+    retenciones: suma(e => e.localName === "Retencion"), emisor_rfc: hijo("Emisor")?.getAttribute("Rfc") || "", emisor_nombre: hijo("Emisor")?.getAttribute("Nombre") || "",
+    metodo_pago: r.getAttribute("MetodoPago") || "", descripcion_xml: [...r.getElementsByTagName("*")].filter(e => e.localName === "Concepto").map(e => e.getAttribute("Descripcion")).join("; ") };
+}
+const cent = v => Math.round((parseFloat(v) || 0) * 100);
+async function atender(ruta, d) {
+  const [a, b, c] = ruta.split("/");
+  if (a === "yo") return { ...yo, captura: captura(), roles: ["Operador", "Autorizador A", "Autorizador Final", "Contabilidad", "Tesorera", "Administrador"],
+    edita: yo.rol === "Administrador" ? Object.keys(cat) : yo.rol === "Tesorera" ? ["proveedores"] : [],
+    columnas: { proveedores: ["razon_social", "nombre", "rfc", "cuenta_contable", "categoria", "banco", "cuenta", "clabe", "beneficiario"], materiales: ["clave", "descripcion", "linea", "unidad", "cuenta_contable", "ultimo_costo"], empresas: ["nombre", "rfc"], departamentos: ["nombre"], conceptos: ["nombre"] } };
+  if (a === "letra") return { letra: "" };
+  if (a === "tablero") return sols.filter(s => todo() || s.solicitante_id === yo.id).map(vista).reverse();
+  if (a === "catalogo") {
+    if (c === "importar") throw "La importación no está disponible en la demostración.";
+    if (!d) return cat[b].map(x => ({ ...x }));
+    const r = cat[b].find(x => x.id === d.id); const v = { ...d, activo: +d.activo };
+    if (r) Object.assign(r, v); else cat[b].push({ ...v, id: ++sig, clabe_ok: true }); return {};
+  }
+  if (a === "usuarios") {
+    if (!d) return PERS.map(p => ({ ...p, email: "(oculto en la demostración)", activo: 1, con_clave: 1 }));
+    throw "En la demostración no se modifican usuarios.";
+  }
+  if (a === "archivos") {
+    const f = d.get("archivo"), tipo = d.get("tipo"), id = ++sig; archivos[id] = f.name;
+    return { id, nombre: f.name, cfdi: tipo === "xml" ? leerXml(await f.text()) : null };
+  }
+  if (a === "salir") return {};
+  const s = sols.find(x => x.id === +b);
+  if (a === "solicitudes" && !d) return vista(s);
+  const log = (x, accion, det = "") => x.bit.push({ en: D(0) + "T" + new Date().toTimeString().slice(0, 8), nombre: yo.nombre, accion, detalle: det });
+  if (a === "solicitudes" && !c) {
+    let x = sols.find(q => q.id === d.id);
+    if (!x) { x = { id: sols.length + 1, solicitante_id: yo.id, estado: "borrador", contab_estado: "pendiente", pago_estado: "pendiente", bit: [] }; sols.push(x); }
+    const lineas = d.lineas.map(l => { const n = { ...l, id: ++sig };
+      for (const k of ["importe", "iva", "ieps", "retenciones", "total"]) n[k] = cent(l[k]);
+      if (l.tipo === "vale") Object.assign(n, { importe: n.total, iva: 0, ieps: 0, retenciones: 0 });
+      n.cuenta_contable = mat.find(m => m.clave === l.material_clave)?.cuenta_contable || "";
+      n.xml_nombre = archivos[l.xml_id]; n.pdf_nombre = archivos[l.pdf_id]; return n; });
+    Object.assign(x, d, { id: x.id, empresa_id: +d.empresa_id, lineas, total: lineas.reduce((t, l) => t + l.total, 0) });
+    log(x, "Guardó borrador"); return { id: x.id };
+  }
+  if (!acciones(s).includes(c)) throw "Esa acción no está disponible para usted en este momento.";
+  if (c === "liberar") {
+    if (!s.concepto || !s.centro_costos || s.total <= 0) throw "Falta concepto, centro de costos o importe.";
+    if (s.lineas.some(l => !l.departamento || !l.descripcion)) throw "Cada renglón necesita departamento y descripción.";
+    s.estado = "por_aut1"; s.liberada_en = D(0) + "T00:00:00"; s.motivo = null;
+  } else if (c === "autorizar" && s.estado === "por_aut1") Object.assign(s, { estado: "por_aut2", aut1_por: yo.id, aut1_en: D(0) });
+  else if (c === "autorizar") Object.assign(s, { estado: "autorizada", aut2_por: yo.id, aut2_en: D(0) });
+  else if (c === "devolver" || c === "rechazar") { if (!d.motivo) throw "Escriba el motivo."; Object.assign(s, { estado: c === "devolver" ? "borrador" : "rechazada", motivo: d.motivo, aut1_en: null }); }
+  else if (c === "cancelar") s.estado = "cancelada";
+  else if (c === "contabilizar") { if (!d.tipo || !d.poliza) throw "Indique tipo y número de póliza."; Object.assign(s, { contab_estado: "registrado", contab_tipo: d.tipo, poliza: d.poliza, contab_por: yo.id, contab_en: D(0) }); }
+  else if (c === "programar") Object.assign(s, { pago_estado: "programado", programado_para: d.fecha });
+  else if (c === "pagar") { if (!d.referencia) throw "Capture la referencia."; Object.assign(s, { pago_estado: "pagado", pagado_fecha: d.fecha, pago_referencia: d.referencia, comprobante_id: d.comprobante_id }); }
+  else if (c === "comprobar") { const l = s.lineas.find(x => x.id === d.linea_id); if (!l) throw "Seleccione el renglón."; l.comprobada_en = D(0); }
+  log(s, { liberar: "Liberó", autorizar: "Autorizó", devolver: "Devolvió", rechazar: "Rechazó", cancelar: "Canceló", contabilizar: "Registró en contabilidad", programar: "Programó pago", pagar: "Registró pago", comprobar: "Anexó comprobación" }[c], d.motivo || d.referencia || d.poliza || "");
+  return {};
+}
+window.fetch = async (url, op = {}) => {
+  const ruta = String(url).replace(/^\/api\//, "");
+  let datos = op.body; if (typeof datos === "string") datos = JSON.parse(datos);
+  try { const j = await atender(ruta, op.method === "POST" ? datos || {} : null); return { ok: true, status: 200, json: async () => j }; }
+  catch (e) { return { ok: false, status: 400, json: async () => ({ error: String(e) }) }; }
+};
+// Las descargas no existen en la demostración; la navegación interna usa el #
+document.addEventListener("click", ev => {
+  const a = ev.target.closest("a"); if (!a) return;
+  ev.preventDefault();
+  const h = a.getAttribute("href");
+  if (h.startsWith("#")) location.hash = h; else toast("Las descargas funcionan en la aplicación instalada, no en la demostración.");
+});
+window.DEMO = { personas: PERS, cambiar: async id => { yo = PERS.find(p => p.id === id); await arrancar(); if (location.hash !== "#tablero") location.hash = "#tablero"; } };
+})();
+</script><script>"use strict";
+let YO, CAT = {};
+const $app = document.getElementById("app");
+
+// Crea elementos sin innerHTML: el texto capturado nunca se interpreta como HTML
+function h(tag, attrs, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") continue;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of hijos.flat(Infinity)) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
+  if (attrs && attrs.value !== undefined && attrs.value !== null) e.value = attrs.value;
+  return e;
+}
+const pesos = c => (c / 100).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+const dec = c => ((c || 0) / 100).toFixed(2);
+const aCent = v => Math.round((parseFloat(String(v).replace(/,/g, "")) || 0) * 100);
+const hoy = () => new Date().toLocaleDateString("en-CA");
+const dmy = f => f ? f.slice(0, 10).split("-").reverse().join("/") : "";
+function toast(msg, mal) {
+  const d = h("div", { class: mal ? "mal" : "" }, msg);
+  document.getElementById("toast").append(d);
+  setTimeout(() => d.remove(), mal ? 7000 : 3500);
+}
+async function api(ruta, datos) {
+  const op = { headers: { "X-Coemsa": "1" } };
+  if (datos instanceof FormData) Object.assign(op, { method: "POST", body: datos });
+  else if (datos) { op.method = "POST"; op.body = JSON.stringify(datos); op.headers["Content-Type"] = "application/json"; }
+  const r = await fetch("/api/" + ruta, op);
+  const j = await r.json().catch(() => ({ error: "Error del servidor" }));
+  if (r.status === 401 && !ruta.startsWith("acceso/")) { YO = null; login(); }
+  if (!r.ok) { toast(j.error || "Error", true); throw new Error(j.error); }
+  return j;
+}
+const campo = (etiqueta, control, cls) => h("label", { class: cls }, etiqueta, control);
+const boton = (texto, accion, cls) => h("button", { type: "button", class: cls, onclick: async ev => {
+  const b = ev.currentTarget; b.disabled = true;
+  try { await accion(); } catch (e) { console.warn(e); } finally { b.disabled = false; } } }, texto);
+const opciones = (lista, vacio) => [h("option", { value: "" }, vacio || "— Seleccione —"),
+  ...lista.map(o => Array.isArray(o) ? h("option", { value: o[0] }, o[1]) : h("option", { value: o }, o))];
+const tabla = (enc, filas, num = []) => h("div", { class: "tabla" }, h("table", {},
+  h("thead", {}, h("tr", {}, enc.map((t, i) => h("th", { class: num.includes(i) ? "n" : "" }, t)))),
+  h("tbody", {}, filas.length ? filas.map(f => h("tr", { class: f.clic ? "clic" : "", onclick: f.clic },
+    (f.c || f).map((v, i) => h("td", { class: num.includes(i) ? "n" : "" }, v))))
+    : h("tr", {}, h("td", { colspan: enc.length, class: "nota" }, "Sin registros")))));
+function dialogo(titulo, contenido, alAceptar, textoOk = "Guardar") {
+  const d = h("dialog", {}, h("h1", {}, titulo), contenido, h("div", { class: "barra", style: "margin:16px 0 0" },
+    alAceptar && boton(textoOk, async () => { await alAceptar(); d.close(); }, "p"),
+    boton("Cerrar", () => d.close())));
+  d.addEventListener("close", () => d.remove());
+  document.body.append(d); d.showModal();
+}
+const subir = async (tipo, file) => { const f = new FormData(); f.append("tipo", tipo); f.append("archivo", file); return api("archivos", f); };
+const enlace = (id, texto) => h("a", { href: "/api/archivos/" + id }, texto);
+
+// ---------- acceso ----------
+function login() {
+  const u = h("input", { autocomplete: "username" }), c = h("input", { type: "password", autocomplete: "current-password" });
+  const form = h("form", { class: "caja login", onsubmit: async ev => {
+    ev.preventDefault();
+    await api("acceso/entrar", { usuario: u.value, clave: c.value }); location.hash = "#tablero"; arrancar(); } },
+    h("h1", {}, "COEMSA · Pagos"), campo("Nombre o correo", u), h("br"), campo("Clave de acceso", c), h("br"),
+    h("button", { class: "p" }, "Entrar"), " ", boton("Primera vez o recuperar la clave", recuperar));
+  $app.replaceChildren(form);
+}
+function recuperar() {
+  const n = h("input"), e = h("input", { type: "email" });
+  const paso1 = h("div", { class: "caja login" }, h("h1", {}, "Definir clave"), campo("Su nombre", n), h("br"), campo("Su correo", e), h("br"),
+    boton("Enviarme el código", async () => { await api("acceso/codigo", { nombre: n.value, email: e.value }); paso2(); }, "p"),
+    " ", boton("Regresar", login));
+  function paso2() {
+    const k = h("input", { inputmode: "numeric" }), a = h("input", { type: "password" }), b = h("input", { type: "password" });
+    $app.replaceChildren(h("div", { class: "caja login" }, h("h1", {}, "Definir clave"),
+      h("p", { class: "nota" }, "Si el correo está registrado, recibirá un código de 6 dígitos. La clave necesita mínimo 8 caracteres, una mayúscula, una minúscula y un número."),
+      campo("Código recibido", k), h("br"), campo("Clave nueva", a), h("br"), campo("Repita la clave", b), h("br"),
+      boton("Grabar clave", async () => { await api("acceso/clave", { email: e.value, codigo: k.value, clave: a.value, clave2: b.value }); toast("Clave grabada. Ya puede entrar."); login(); }, "p"),
+      " ", boton("Regresar", login)));
+  }
+  $app.replaceChildren(paso1);
+}
+
+// ---------- estructura ----------
+function pagina(...contenido) {
+  const ruta = (location.hash || "#tablero").split("/")[0];
+  const nav = [["#tablero", "Tablero"], YO.captura && ["#nueva", "Nueva solicitud"], ["#reportes", "Reportes"],
+    ["#catalogos", "Catálogos"], YO.rol === "Administrador" && ["#usuarios", "Usuarios"]].filter(Boolean);
+  $app.replaceChildren(h("header", {}, h("b", {}, "COEMSA Pagos"),
+    nav.map(([r, t]) => h("a", { href: r, class: r === ruta ? "activo" : "" }, t)),
+    h("span", { class: "yo" }, `${YO.nombre} · ${YO.rol}${YO.tambien_aut1 ? " y Autorizador A" : ""} `, boton("Salir", async () => { await api("salir", {}); YO = null; login(); }))),
+    h("main", {}, ...contenido));
+}
+const ESTADO = { borrador: ["Borrador", "gris"], por_aut1: ["Por autorizar 1ª", "ambar"], por_aut2: ["1ª ✓ · falta final", "verde"],
+  autorizada: ["Autorizada", "verde"], rechazada: ["Rechazada", "rojo"], cancelada: ["Cancelada", "gris"] };
+const pastilla = ([t, c]) => h("span", { class: "pastilla " + c }, t);
+// Etapa única para agrupar el tablero y los reportes
+function etapa(s) {
+  if (s.estado !== "autorizada") return s.estado;
+  if (s.pago_estado === "pagado") return s.contab_estado === "registrado" ? "cerrada" : "pagada";
+  return s.pago_estado === "programado" ? "programada" : "por_pagar";
+}
+const ETAPAS = [["borrador", "Borradores", "#8a91a1"], ["por_aut1", "Por primera autorización", "#b26a00"],
+  ["por_aut2", "Por autorización final", "#00854d"], ["por_pagar", "Autorizadas por programar", "#0b66e4"],
+  ["programada", "Programadas para pago", "#6e45c2"], ["pagada", "Pagadas, falta contabilizar", "#00854d"],
+  ["cerrada", "Pagadas y contabilizadas", "#4a5568"], ["rechazada", "Rechazadas", "#c4314b"], ["cancelada", "Canceladas", "#8a91a1"]];
+const pAut = (s, n) => s["aut" + n + "_en"] && ["por_aut2", "autorizada"].includes(s.estado) ? pastilla(["Autorizada", "verde"])
+  : s.estado === "por_aut" + n ? pastilla(["Pendiente", "ambar"]) : pastilla(["—", "gris"]);
+const pCont = s => s.contab_estado === "registrado" ? pastilla([s.contab_tipo, "verde"]) : s.estado === "autorizada" ? pastilla(["Pendiente", "ambar"]) : pastilla(["—", "gris"]);
+const pPago = s => s.pago_estado === "pagado" ? pastilla(["Pagado " + dmy(s.pagado_fecha), "verde"])
+  : s.pago_estado === "programado" ? pastilla(["Prog. " + dmy(s.programado_para), "morado"])
+  : s.estado === "autorizada" ? pastilla(["Por programar", "ambar"]) : pastilla(["—", "gris"]);
+
+// ---------- tablero ----------
+const FT = { texto: "", mias: false, vista: "tabla" };
+async function tablero() {
+  const datos = await api("tablero");
+  const cuerpo = h("div");
+  const pendiente = s => s.acciones.some(a => ["autorizar", "contabilizar", "pagar", "liberar"].includes(a));
+  const ir = s => () => location.hash = "#ver/" + s.id;
+  function pintar() {
+    const t = FT.texto.toLowerCase();
+    const lista = datos.filter(s => (!FT.mias || pendiente(s)) &&
+      `${s.id} ${s.a_nombre_de} ${s.solicitante_nombre} ${s.empresa} ${s.centro_costos} ${s.concepto}`.toLowerCase().includes(t));
+    const grupos = ETAPAS.map(([k, n, color]) => ({ k, n, color, l: lista.filter(s => etapa(s) === k) }));
+    const suma = l => pesos(l.reduce((a, s) => a + s.total, 0));
+    if (FT.vista === "kanban") {
+      cuerpo.replaceChildren(h("div", { class: "kanban" }, grupos.filter(g => !["rechazada", "cancelada"].includes(g.k)).map(g =>
+        h("div", { class: "col" }, h("b", {}, `${g.n} (${g.l.length})`), h("div", { class: "nota" }, suma(g.l)),
+          g.l.map(s => h("div", { class: "ficha", onclick: ir(s) }, h("b", {}, `#${s.id} ${s.a_nombre_de}`), h("div", {}, pesos(s.total)),
+            h("div", { class: "nota" }, `${s.solicitante_nombre} · para ${dmy(s.fecha_pago)}`)))))));
+    } else {
+      const con = grupos.filter(g => g.l.length);
+      cuerpo.replaceChildren(...(con.length ? con.map(g => h("div", { class: "grupo" },
+        h("h2", { style: "border-color:" + g.color }, `${g.n} · ${g.l.length} · ${suma(g.l)}`),
+        tabla(["#", "A nombre de", "Solicita", "Centro de costos", "Para el día", "Importe", "1ª aut.", "Aut. final", "Contabilidad", "Pago"],
+          g.l.map(s => ({ clic: ir(s), c: [s.id, h("div", {}, s.a_nombre_de || "(sin proveedor)",
+            s.motivo && s.estado === "borrador" && h("div", { class: "nota" }, "Devuelta: " + s.motivo),
+            s.comprobacion_vencida && h("div", {}, pastilla(["Comprobación vencida", "rojo"]))),
+            s.solicitante_nombre, s.centro_costos, dmy(s.fecha_pago), pesos(s.total), pAut(s, 1), pAut(s, 2), pCont(s), pPago(s)] })), [5])))
+        : [h("div", { class: "caja" }, "No hay solicitudes que mostrar.")]));
+    }
+  }
+  const mios = datos.filter(pendiente).length;
+  const vencidas = datos.filter(s => s.comprobacion_vencida).length;
+  pagina(h("h1", {}, "Tablero de pagos"),
+    vencidas > 0 && h("div", { class: "alerta" }, `${vencidas} solicitud(es) con comprobación vencida (más de 5 días hábiles).`),
+    h("div", { class: "barra" },
+      h("input", { placeholder: "Buscar proveedor, folio, solicitante…", value: FT.texto, oninput: e => { FT.texto = e.target.value; pintar(); } }),
+      boton(`Pendientes de mi acción (${mios})`, () => { FT.mias = !FT.mias; tablero(); }, FT.mias ? "p" : ""),
+      boton(FT.vista === "tabla" ? "Ver como Kanban" : "Ver como tabla", () => { FT.vista = FT.vista === "tabla" ? "kanban" : "tabla"; return tablero(); })),
+    cuerpo);
+  pintar();
+}
+
+// ---------- captura ----------
+async function captura(id) {
+  const [prov, mat, emp, dep, con] = await Promise.all(["proveedores", "materiales", "empresas", "departamentos", "conceptos"]
+    .map(t => api("catalogo/" + t).then(l => l.filter(x => x.activo))));
+  const s = id ? await api("solicitudes/" + id) : { fecha: hoy(), fecha_pago: hoy(), forma_pago: "Transferencia", metodo_pago: "PUE", lineas: [],
+    empresa_id: emp.length === 1 ? emp[0].id : "" };
+  if (id && !s.acciones.includes("editar")) { location.hash = "#ver/" + id; return; }
+  const F = {};
+  const inp = (k, a = {}) => F[k] = h("input", { value: s[k] ?? "", ...a });
+  const sel = (k, lista) => F[k] = h("select", { value: s[k] ?? "" }, opciones(lista));
+  let provId = s.proveedor_id || null;
+  const nombreProv = p => p.nombre && p.nombre !== p.razon_social ? `${p.razon_social} (${p.nombre})` : p.razon_social;
+  const infoProv = h("div", { class: "nota" });
+  const marcar = () => infoProv.textContent = provId ? "Proveedor del catálogo" : F.a_nombre_de.value ? "Proveedor nuevo: capture banco, CLABE, cuenta y beneficiario" : "";
+  inp("a_nombre_de", { list: "lprov", placeholder: "Escriba para buscar en el catálogo", oninput: () => {
+    const p = prov.find(x => nombreProv(x) === F.a_nombre_de.value);
+    if (p) { provId = p.id; F.a_nombre_de.value = p.razon_social; for (const k of ["banco", "cuenta", "clabe", "beneficiario"]) F[k].value = p[k]; }
+    else if (!prov.some(x => x.id === provId && x.razon_social === F.a_nombre_de.value)) {
+      if (provId) for (const k of ["banco", "cuenta", "clabe", "beneficiario"]) F[k].value = "";
+      provId = null; }
+    marcar(); } });
+
+  const total = h("div", { class: "total" }), letra = h("div", { class: "nota" });
+  let espera;
+  const renglones = [], cont = h("div");
+  const sumar = () => {
+    const c = Math.max(0, renglones.reduce((a, r) => a + r.total(), 0));
+    total.textContent = pesos(c); clearTimeout(espera);
+    espera = setTimeout(async () => letra.textContent = (await api("letra/" + c)).letra, 250); };
+  const TIPOS = { factura: "Factura (XML + PDF)", vale: "Vale azul", pendiente: "Factura pendiente" };
+
+  function renglon(l) {
+    const R = { ...l }, c = {};
+    const caja = h("div", { class: "renglon" });
+    const i = (k, a = {}) => c[k] = h("input", { value: ["importe", "iva", "ieps", "retenciones", "total"].includes(k) ? (R[k] ? dec(R[k]) : "") : R[k] || "", ...a });
+    const money = { type: "number", step: "0.01", min: "0" };
+    const calc = () => {
+      if (R.tipo === "pendiente") c.total.value = dec(aCent(c.importe.value) + aCent(c.iva.value) + aCent(c.ieps.value) - aCent(c.retenciones.value));
+      sumar(); };
+    const fija = R.tipo === "factura";
+    const archivo = (tipo) => {
+      const estado = h("span", { class: "nota" }, R[tipo + "_nombre"] ? "✓ " + R[tipo + "_nombre"] : "");
+      return campo("Cargar " + tipo.toUpperCase(), h("div", {}, h("input", { type: "file", accept: "." + tipo, onchange: async e => {
+        if (!e.target.files[0]) return;
+        const r = await subir(tipo, e.target.files[0]);
+        R[tipo + "_id"] = r.id; R[tipo + "_nombre"] = r.nombre; estado.textContent = "✓ " + r.nombre;
+        if (r.cfdi) {
+          const x = r.cfdi;
+          for (const k of ["fecha", "folio"]) c[k].value = x[k];
+          for (const k of ["importe", "iva", "ieps", "retenciones", "total"]) c[k].value = dec(x[k]);
+          if (!c.descripcion.value) c.descripcion.value = x.descripcion_xml;
+          const p = prov.find(q => q.rfc && q.rfc.toUpperCase() === x.emisor_rfc);
+          if (p && !F.a_nombre_de.value) { F.a_nombre_de.value = nombreProv(p); F.a_nombre_de.dispatchEvent(new Event("input")); }
+          else if (!F.a_nombre_de.value) { F.a_nombre_de.value = x.emisor_nombre; marcar(); }
+          if (x.metodo_pago) F.metodo_pago.value = x.metodo_pago;
+          sumar();
+        } } }), estado));
+    };
+    c.departamento = h("select", { value: R.departamento || "" }, opciones(dep.map(d => d.nombre)));
+    const concepto = h("input", { list: "lmat", placeholder: "Buscar concepto, o escriba «Otros»",
+      value: R.material_clave === "OTROS" ? "Otros" : (mat.find(m => m.clave === R.material_clave) ? `${R.material_clave} · ${mat.find(m => m.clave === R.material_clave).descripcion}` : ""),
+      oninput: () => {
+        const m = mat.find(x => `${x.clave} · ${x.descripcion}` === concepto.value);
+        R.material_clave = m ? m.clave : concepto.value.trim().toLowerCase() === "otros" ? "OTROS" : "";
+        if (m) c.descripcion.value = m.descripcion; } });
+    caja.append(h("div", { class: "barra", style: "justify-content:space-between" }, h("b", {}, TIPOS[R.tipo]),
+      boton("Quitar", () => { renglones.splice(renglones.indexOf(api_), 1); caja.remove(); sumar(); }, "no")),
+      h("div", { class: "rejilla" },
+        R.tipo === "factura" && archivo("xml"), R.tipo !== "pendiente" && archivo("pdf"),
+        campo("Fecha", i("fecha", { type: "date", disabled: fija })),
+        R.tipo !== "vale" && campo("N° factura", i("folio", { disabled: fija })),
+        campo("Departamento", c.departamento), campo("Concepto del catálogo", concepto),
+        campo("Descripción", i("descripcion"), "ancho"),
+        R.tipo !== "vale" && ["importe", "iva", "ieps", "retenciones"].map(k => campo({ importe: "Importe", iva: "IVA", ieps: "IEPS", retenciones: "Retenciones (ISR / IVA)" }[k],
+          i(k, { ...money, disabled: fija, oninput: calc }))),
+        campo("Total", i("total", { ...money, disabled: R.tipo !== "vale", oninput: calc }))));
+    const api_ = {
+      total: () => aCent(c.total.value),
+      datos: () => ({ tipo: R.tipo, xml_id: R.xml_id, pdf_id: R.pdf_id, material_clave: R.material_clave,
+        ...Object.fromEntries(Object.entries(c).map(([k, e]) => [k, e.value])) }),
+    };
+    renglones.push(api_); cont.append(caja); sumar();
+  }
+
+  async function guardar(liberar) {
+    const d = Object.fromEntries(Object.entries(F).map(([k, e]) => [k, e.value]));
+    const r = await api("solicitudes", { ...d, id: s.id, proveedor_id: provId, lineas: renglones.map(x => x.datos()) });
+    s.id = r.id;
+    if (liberar) {
+      const v = await api("solicitudes/" + r.id);
+      const resumen = h("div", {}, h("p", {}, "A nombre de: ", h("b", {}, v.a_nombre_de)), h("p", { class: "total" }, pesos(v.total)),
+        h("p", { class: "nota" }, v.letra), h("p", {}, `${v.forma_pago}: ${v.banco} · CLABE ${v.clabe || "—"} · Cuenta ${v.cuenta || "—"} · ${v.beneficiario}`),
+        v.avisos.length > 0 && h("div", { class: "alerta" }, v.avisos.map(a => h("div", {}, "⚠ " + a))),
+        h("p", {}, "Al liberar ya no podrá modificarla."));
+      dialogo("Revise y libere la solicitud", resumen, async () => { await api(`solicitudes/${r.id}/liberar`, {}); toast("Solicitud liberada"); location.hash = "#ver/" + r.id; }, "Acepto y libero");
+    } else { toast("Borrador guardado"); location.hash = "#ver/" + r.id; }
+  }
+
+  pagina(h("h1", {}, id ? `Solicitud de pago #${id}` : "Solicitud de pago"),
+    s.motivo && h("div", { class: "alerta" }, "Devuelta para corrección: " + s.motivo),
+    h("datalist", { id: "lprov" }, prov.map(p => h("option", { value: nombreProv(p) }))),
+    h("datalist", { id: "lmat" }, h("option", { value: "Otros" }), mat.map(m => h("option", { value: `${m.clave} · ${m.descripcion}` }))),
+    h("div", { class: "caja rejilla" },
+      campo("Empresa", sel("empresa_id", emp.map(e => [e.id, e.nombre]))), campo("Fecha", inp("fecha", { type: "date" })),
+      h("div", { class: "ancho" }, campo("A nombre de", F.a_nombre_de), infoProv),
+      campo("Método de pago", sel("metodo_pago", [["PUE", "PUE · Una sola exhibición"], ["PPD", "PPD · Parcialidades o diferido"]])),
+      campo("Forma de pago", sel("forma_pago", ["Transferencia", "Cheque", "Efectivo", "Otro"])),
+      campo("Concepto", sel("concepto", con.map(c => c.nombre))), campo("Centro de costos", inp("centro_costos")),
+      campo("Concepto general", inp("concepto_general"), "ancho")),
+    h("h2", {}, "Facturas y comprobantes"), cont,
+    h("div", { class: "barra" }, Object.entries(TIPOS).map(([k, n]) => boton("+ " + n, () => renglon({ tipo: k })))),
+    h("div", { class: "caja" }, h("div", { class: "nota" }, "Solicita la cantidad de"), total, letra),
+    h("h2", {}, "Datos bancarios"),
+    h("div", { class: "caja rejilla" }, campo("Banco", inp("banco")), campo("Cuenta", inp("cuenta")), campo("CLABE (18 dígitos)", inp("clabe", { maxlength: 18 })),
+      campo("Beneficiario", inp("beneficiario")), campo("Para el día", inp("fecha_pago", { type: "date" }))),
+    h("p", { class: "nota" }, "La documentación comprobatoria de gastos deberá presentarse a la Dirección de Administración debidamente autorizada en un plazo que no exceda de 5 días hábiles posteriores a la fecha de entrega del cheque o pago."),
+    h("div", { class: "barra" }, boton("Guardar borrador", () => guardar(false)), boton("Revisar y liberar", () => guardar(true), "p")));
+  (s.lineas || []).forEach(renglon);
+  marcar(); sumar();
+}
+
+// ---------- detalle y acciones ----------
+async function ver(id) {
+  const s = await api("solicitudes/" + id);
+  const hacer = async (accion, datos = {}) => { await api(`solicitudes/${id}/${accion}`, datos); toast("Registrado"); ver(id); };
+  const conMotivo = (accion, titulo) => () => { const m = h("textarea", { rows: 3 });
+    dialogo(titulo, campo("Motivo", m), () => hacer(accion, { motivo: m.value }), "Confirmar"); };
+  const A = {
+    editar: () => h("a", { class: "boton", href: "#editar/" + id }, "Editar"),
+    liberar: () => h("a", { class: "boton", href: "#editar/" + id }, "Revisar y liberar"),
+    cancelar: () => boton("Cancelar solicitud", () => dialogo("¿Cancelar la solicitud?", h("p", {}, "No se podrá reactivar."), () => hacer("cancelar"), "Sí, cancelar"), "no"),
+    autorizar: () => boton(s.estado === "por_aut1" ? "Autorizar (1ª)" : "Autorización final", () => dialogo("Confirmar autorización",
+      h("div", {}, h("p", {}, `${s.a_nombre_de} · ${pesos(s.total)}`), s.avisos.length > 0 && h("div", { class: "alerta" }, s.avisos.map(a => h("div", {}, "⚠ " + a)))), () => hacer("autorizar"), "Autorizar"), "ok"),
+    devolver: () => boton("Devolver a corrección", conMotivo("devolver", "Devolver solicitud")),
+    rechazar: () => boton("Rechazar", conMotivo("rechazar", "Rechazar solicitud"), "no"),
+    contabilizar: () => boton("Registrar en contabilidad", () => {
+      const tipo = h("select", {}, opciones(["Gasto", "Provisión"])), pol = h("input"), ctas = {};
+      const filas = s.lineas.map(l => [l.descripcion, pesos(l.total), ctas[l.id] = h("input", { value: l.cuenta_contable || "" })]);
+      dialogo("Registro contable", h("div", {}, h("div", { class: "rejilla" }, campo("Tipo", tipo), campo("N° de póliza", pol)), h("br"),
+        tabla(["Concepto", "Total", "Cuenta contable"], filas, [1])),
+        () => hacer("contabilizar", { tipo: tipo.value, poliza: pol.value, cuentas: Object.fromEntries(Object.entries(ctas).map(([k, e]) => [k, e.value])) }));
+    }, "p"),
+    programar: () => boton("Programar pago", () => { const f = h("input", { type: "date", value: s.programado_para || s.fecha_pago });
+      dialogo("Programar pago", campo("Fecha programada", f), () => hacer("programar", { fecha: f.value })); }),
+    pagar: () => boton("Registrar pago", () => {
+      const f = h("input", { type: "date", value: hoy() }), r = h("input"), a = h("input", { type: "file", accept: ".pdf,.png,.jpg,.jpeg" });
+      dialogo("Registrar pago", h("div", { class: "rejilla" }, h("p", { class: "nota ancho" }, "El pago se autoriza y realiza en el sistema bancario. Aquí solo se registra el pago ya efectuado."), campo("Fecha de pago", f), campo("Referencia / folio", r), campo("Comprobante (PDF o imagen)", a, "ancho")),
+        async () => { if (!a.files[0]) { toast("Anexe el comprobante", true); throw new Error("sin comprobante"); }
+          const x = await subir("comprobante", a.files[0]); await hacer("pagar", { fecha: f.value, referencia: r.value, comprobante_id: x.id }); }, "Registrar pago");
+    }, "ok"),
+    comprobar: () => boton("Anexar factura de comprobación", () => {
+      const sel = h("select", {}, opciones(s.lineas.filter(l => l.tipo !== "factura" && !l.comprobada_en).map(l => [l.id, `${l.descripcion} · ${pesos(l.total)}`])));
+      const x = h("input", { type: "file", accept: ".xml" }), p = h("input", { type: "file", accept: ".pdf" });
+      dialogo("Comprobación", h("div", { class: "rejilla" }, campo("Renglón", sel, "ancho"), campo("XML", x), campo("PDF", p)),
+        async () => { if (!x.files[0] || !p.files[0]) { toast("Seleccione XML y PDF", true); throw new Error("faltan"); }
+          const a = await subir("xml", x.files[0]), b = await subir("pdf", p.files[0]);
+          await hacer("comprobar", { linea_id: Number(sel.value), xml_id: a.id, pdf_id: b.id }); });
+    }),
+  };
+  const dato = (k, v) => h("div", {}, h("div", { class: "nota" }, k), h("div", {}, v || "—"));
+  const TIPO = { factura: "Factura", vale: "Vale azul", pendiente: "Factura pendiente" };
+  pagina(h("div", { class: "barra" }, h("h1", { style: "margin:0" }, `Solicitud #${s.id}`), pastilla(ESTADO[s.estado])),
+    s.avisos.length > 0 && h("div", { class: "alerta" }, s.avisos.map(a => h("div", {}, "⚠ " + a))),
+    s.motivo && ["borrador", "rechazada"].includes(s.estado) && h("div", { class: "alerta" }, "Motivo: " + s.motivo),
+    h("div", { class: "barra" }, s.acciones.filter(a => !(a === "liberar")).map(a => A[a]()), s.acciones.includes("liberar") && A.liberar()),
+    h("div", { class: "caja rejilla" }, dato("Empresa", s.empresa), dato("Fecha", dmy(s.fecha)), dato("Solicita", s.solicitante_nombre),
+      dato("A nombre de", s.a_nombre_de), dato("Método / forma", `${s.metodo_pago} · ${s.forma_pago}`), dato("Concepto", s.concepto),
+      dato("Centro de costos", s.centro_costos), dato("Concepto general", s.concepto_general), dato("Para el día", dmy(s.fecha_pago)),
+      h("div", { class: "ancho" }, h("div", { class: "total" }, pesos(s.total)), h("div", { class: "nota" }, s.letra))),
+    h("div", { class: "caja rejilla" }, dato("Banco", s.banco), dato("Cuenta", s.cuenta), dato("CLABE", s.clabe), dato("Beneficiario", s.beneficiario)),
+    tabla(["Tipo", "Fecha", "Factura", "Departamento", "Descripción", "Cuenta", "Importe", "IVA", "IEPS", "Retenc.", "Total", "Archivos"],
+      s.lineas.map(l => [TIPO[l.tipo] + (l.comprobada_en ? " ✓ comprobado" : ""), dmy(l.fecha), l.folio, l.departamento, l.descripcion, l.cuenta_contable,
+        pesos(l.importe), pesos(l.iva), pesos(l.ieps), pesos(l.retenciones), pesos(l.total),
+        h("div", {}, l.xml_id && enlace(l.xml_id, "XML"), " ", l.pdf_id && enlace(l.pdf_id, "PDF"))]), [6, 7, 8, 9, 10]),
+    h("div", { class: "caja rejilla", style: "margin-top:14px" },
+      dato("Primera autorización", s.aut1_en && `${s.aut1_por_nombre} · ${dmy(s.aut1_en)}`),
+      dato("Autorización final", s.aut2_en && `${s.aut2_por_nombre} · ${dmy(s.aut2_en)}`),
+      dato("Contabilidad", s.contab_en && `${s.contab_tipo} · póliza ${s.poliza} · ${s.contab_por_nombre}`),
+      dato("Pago", s.pagado_fecha ? h("span", {}, `${dmy(s.pagado_fecha)} · ref. ${s.pago_referencia} · `, enlace(s.comprobante_id, "Comprobante"))
+        : s.programado_para && "Programado " + dmy(s.programado_para))),
+    h("h2", {}, "Historial"), tabla(["Fecha y hora", "Usuario", "Acción", "Detalle"], s.bitacora.map(b => [b.en.replace("T", " "), b.nombre, b.accion, b.detalle])));
+}
+
+// ---------- reportes ----------
+const FR = { desde: "", hasta: "", empresa: "", etapa: "", texto: "" };
+async function reportes() {
+  const datos = await api("tablero");
+  const cuerpo = h("div");
+  const agrupar = (pares) => { const m = new Map(); for (const [k, v] of pares) m.set(k || "(sin dato)", (m.get(k || "(sin dato)") || 0) + v); return [...m].sort((a, b) => b[1] - a[1]); };
+  const barras = (titulo, pares, max = 10) => {
+    let l = pares;
+    if (l.length > max) l = [...l.slice(0, max - 1), ["Resto", l.slice(max - 1).reduce((a, x) => a + x[1], 0)]];
+    const tope = Math.max(1, ...l.map(x => x[1]));
+    return h("div", { class: "caja" }, h("b", {}, titulo), l.length ? l.map(([k, v]) => h("div", { class: "fila-barra", title: `${k}: ${pesos(v)}` },
+      h("div", {}, k), h("div", { class: "pista" }, h("div", { class: "relleno", style: `width:${100 * v / tope}%` })), h("div", { class: "v" }, pesos(v)))) : h("p", { class: "nota" }, "Sin datos"));
+  };
+  function pintar() {
+    const l = datos.filter(s => (!FR.desde || s.fecha >= FR.desde) && (!FR.hasta || s.fecha <= FR.hasta) && (!FR.empresa || s.empresa === FR.empresa)
+      && (FR.etapa ? etapa(s) === FR.etapa : !["borrador", "rechazada", "cancelada"].includes(s.estado))
+      && `${s.a_nombre_de} ${s.centro_costos} ${s.solicitante_nombre}`.toLowerCase().includes(FR.texto.toLowerCase()));
+    const suma = f => l.filter(f).reduce((a, s) => a + s.total, 0);
+    const kpi = (t, v, n) => h("div", { class: "kpi" }, h("span", {}, t), h("strong", {}, v), h("span", {}, n || ""));
+    const cuenta = f => { const n = l.filter(f).length; return n + (n === 1 ? " solicitud" : " solicitudes"); };
+    const enAut = s => ["por_aut1", "por_aut2"].includes(s.estado), porPagar = s => s.estado === "autorizada" && s.pago_estado !== "pagado";
+    const pagada = s => s.pago_estado === "pagado", sinCont = s => s.estado === "autorizada" && s.contab_estado !== "registrado";
+    const dias = l.filter(s => s.pagado_fecha && s.liberada_en).map(s => (new Date(s.pagado_fecha) - new Date(s.liberada_en.slice(0, 10))) / 864e5);
+    const lineas = l.flatMap(s => s.lineas.map(x => ({ ...x, s })));
+    const comp = l.filter(s => s.pagado_fecha && s.por_comprobar);
+    cuerpo.replaceChildren(
+      h("div", { class: "kpis" }, kpi("Total solicitado", pesos(suma(() => true)), cuenta(() => true)), kpi("En autorización", pesos(suma(enAut)), cuenta(enAut)),
+        kpi("Autorizado por pagar", pesos(suma(porPagar)), cuenta(porPagar)), kpi("Pagado", pesos(suma(pagada)), cuenta(pagada)),
+        kpi("Sin contabilizar", pesos(suma(sinCont)), cuenta(sinCont)),
+        kpi("Días de liberación a pago", dias.length ? (dias.reduce((a, b) => a + b, 0) / dias.length).toFixed(1) : "—", "promedio, días naturales")),
+      h("div", { class: "dos" },
+        barras("Por etapa", ETAPAS.map(([k, n]) => [n, suma(s => etapa(s) === k)]).filter(x => x[1]), 12),
+        barras("Por proveedor", agrupar(l.map(s => [s.a_nombre_de, s.total]))),
+        barras("Por departamento", agrupar(lineas.map(x => [x.departamento, x.total]))),
+        barras("Por cuenta contable", agrupar(lineas.map(x => [x.cuenta_contable, x.total]))),
+        barras("Por centro de costos", agrupar(l.map(s => [s.centro_costos, s.total]))),
+        barras("Por mes de solicitud", agrupar(l.map(s => [s.fecha.slice(0, 7), s.total])).sort((a, b) => a[0].localeCompare(b[0])).slice(-12), 12)),
+      h("h2", {}, "Calendario de pagos pendientes"),
+      tabla(["Fecha", "Solicitud", "Beneficiario", "Situación", "Importe"], l.filter(porPagar).sort((a, b) => (a.programado_para || a.fecha_pago).localeCompare(b.programado_para || b.fecha_pago))
+        .map(s => ({ clic: () => location.hash = "#ver/" + s.id, c: [dmy(s.programado_para || s.fecha_pago), s.id, s.a_nombre_de, s.programado_para ? "Programado" : "Solicitado, sin programar", pesos(s.total)] })), [4]),
+      h("h2", {}, "Comprobaciones pendientes"),
+      tabla(["Solicitud", "A nombre de", "Solicita", "Pagado", "Vence", "Por comprobar"], comp.map(s => ({ clic: () => location.hash = "#ver/" + s.id,
+        c: [s.id, s.a_nombre_de, s.solicitante_nombre, dmy(s.pagado_fecha), h("span", {}, dmy(s.vence_comprobar), " ", s.comprobacion_vencida && pastilla(["Vencida", "rojo"])), pesos(s.por_comprobar)] })), [5]));
+  }
+  const filtro = (k, el) => { el.value = FR[k]; el.addEventListener("input", () => { FR[k] = el.value; pintar(); }); return el; };
+  pagina(h("h1", {}, "Reportes"), h("div", { class: "barra" },
+    campo("Desde", filtro("desde", h("input", { type: "date" }))), campo("Hasta", filtro("hasta", h("input", { type: "date" }))),
+    campo("Empresa", filtro("empresa", h("select", {}, opciones([...new Set(datos.map(s => s.empresa).filter(Boolean))], "Todas")))),
+    campo("Etapa", filtro("etapa", h("select", {}, opciones(ETAPAS.map(([k, n]) => [k, n]), "Liberadas y vigentes")))),
+    campo("Buscar", filtro("texto", h("input", { placeholder: "Proveedor, centro, solicitante" }))),
+    h("a", { class: "boton", href: "/api/reporte.csv" }, "Exportar todo a Excel (CSV)")), cuerpo);
+  pintar();
+}
+
+// ---------- catálogos ----------
+const TITULOS = { proveedores: "Proveedores", materiales: "Materiales y servicios", empresas: "Empresas", departamentos: "Departamentos", conceptos: "Conceptos de pago" };
+const ETIQ = { razon_social: "Razón social", nombre: "Nombre", rfc: "RFC", cuenta_contable: "Cuenta contable", categoria: "Categoría", banco: "Banco", cuenta: "Cuenta",
+  clabe: "CLABE", beneficiario: "Beneficiario", dias_credito: "Días de crédito", monto_credito: "Monto de crédito", email: "Email", telefono: "Teléfono", tipo: "Tipo",
+  direccion: "Dirección", ciudad: "Ciudad", estado_dir: "Estado", clave: "Clave", descripcion: "Descripción", linea: "Línea", unidad: "Unidad", clave_sat: "Clave SAT",
+  clave_unidad: "Clave unidad", existencias: "Existencias", costo_promedio: "Costo promedio", ultimo_costo: "Último costo", estatus: "Estatus" };
+const VISIBLES = { proveedores: ["razon_social", "nombre", "rfc", "cuenta_contable", "banco", "cuenta", "clabe", "beneficiario"],
+  materiales: ["clave", "descripcion", "linea", "unidad", "cuenta_contable", "ultimo_costo"] };
+async function catalogos(t = "proveedores") {
+  const datos = await api("catalogo/" + t), cols = YO.columnas[t], edita = YO.edita.includes(t), ver_ = VISIBLES[t] || cols;
+  const cuerpo = h("div"); let texto = "", soloFaltan = false;
+  function editar(r = { activo: 1 }) {
+    const F = {};
+    dialogo(r.id ? "Modificar" : "Alta", h("div", { class: "rejilla" }, cols.map(c => campo(ETIQ[c] || c, F[c] = h("input", { value: r[c] || "" }))),
+      campo("Situación", F.activo = h("select", { value: String(r.activo) }, h("option", { value: "1" }, "Activo"), h("option", { value: "0" }, "Baja")))),
+      async () => { await api("catalogo/" + t, { id: r.id, ...Object.fromEntries(Object.entries(F).map(([k, e]) => [k, e.value])) }); toast("Guardado"); catalogos(t); });
+  }
+  function pintar() {
+    const l = datos.filter(r => cols.map(c => r[c]).join(" ").toLowerCase().includes(texto) && (!soloFaltan || !r.cuenta_contable));
+    const aviso = r => t === "proveedores" && r.clabe && !r.clabe_ok ? " ⚠ CLABE no válida" : "";
+    cuerpo.replaceChildren(h("p", { class: "nota" }, `${l.length} de ${datos.length} registros` + (l.length > 200 ? " (se muestran 200; use el buscador)" : "")),
+      tabla([...ver_.map(c => ETIQ[c] || c), "Situación"], l.slice(0, 200).map(r => ({ clic: edita ? () => editar(r) : null,
+        c: [...ver_.map(c => (r[c] || "") + (c === "clabe" ? aviso(r) : "")), r.activo ? "Activo" : "Baja"] }))));
+  }
+  const archivo = h("input", { type: "file", accept: ".csv" });
+  archivo.addEventListener("change", async () => { const f = new FormData(); f.append("archivo", archivo.files[0]);
+    const r = await api(`catalogo/${t}/importar`, f).finally(() => archivo.value = ""); toast(`${r.importados} registros procesados`); catalogos(t); });
+  const conCuenta = ["proveedores", "materiales"].includes(t);
+  pagina(h("h1", {}, "Catálogos"), h("div", { class: "barra" }, Object.entries(TITULOS).map(([k, n]) => boton(n, () => catalogos(k), k === t ? "p" : ""))),
+    h("div", { class: "barra" }, h("input", { placeholder: "Buscar…", oninput: e => { texto = e.target.value.toLowerCase(); pintar(); } }),
+      conCuenta && boton("Sin cuenta contable", () => { soloFaltan = !soloFaltan; pintar(); }),
+      edita && boton("+ Alta", () => editar(), "p"),
+      edita && h("a", { class: "boton", href: `/api/catalogo/${t}/csv` }, "Exportar CSV"), edita && campo("Importar CSV", archivo)),
+    cuerpo);
+  pintar();
+}
+
+// ---------- usuarios ----------
+async function usuarios() {
+  const l = await api("usuarios");
+  function editar(u = { activo: 1, rol: "Operador" }) {
+    const n = h("input", { value: u.nombre || "" }), e = h("input", { type: "email", value: u.email || "" });
+    const r = h("select", { value: u.rol }, opciones(YO.roles)), a = h("select", { value: String(u.activo) }, h("option", { value: "1" }, "Activo"), h("option", { value: "0" }, "Baja"));
+    const x = h("select", { value: String(u.tambien_aut1 || 0) }, h("option", { value: "0" }, "No"), h("option", { value: "1" }, "Sí"));
+    dialogo(u.id ? "Modificar usuario" : "Alta de usuario", h("div", { class: "rejilla" }, campo("Nombre", n), campo("Correo", e), campo("Rol", r), campo("Situación", a), campo("Además da la 1ª autorización", x)),
+      async () => { await api("usuarios", { id: u.id, nombre: n.value, email: e.value, rol: r.value, tambien_aut1: x.value, activo: a.value }); toast("Guardado"); usuarios(); });
+  }
+  pagina(h("h1", {}, "Usuarios"), h("div", { class: "barra" }, boton("+ Alta de usuario", () => editar(), "p")),
+    tabla(["Nombre", "Correo", "Rol", "Clave definida", "Situación"], l.map(u => ({ clic: () => editar(u), c: [u.nombre, u.email, u.rol + (u.tambien_aut1 ? " y Autorizador A" : ""), u.con_clave ? "Sí" : "No", u.activo ? "Activo" : "Baja"] }))));
+}
+
+// ---------- rutas ----------
+async function ruta() {
+  if (!YO) return;
+  const [r, id] = (location.hash || "#tablero").slice(1).split("/");
+  document.querySelectorAll("dialog").forEach(d => d.close());
+  const R = { tablero, nueva: () => captura(), editar: () => captura(Number(id)), ver: () => ver(Number(id)), reportes, catalogos: () => catalogos(), usuarios };
+  try { await (R[r] || tablero)(); } catch (e) { console.warn(e); }
+}
+async function arrancar() {
+  try { const r = await fetch("/api/yo"); if (!r.ok) return login(); YO = await r.json(); ruta(); } catch { login(); }
+}
+window.addEventListener("hashchange", ruta);
+arrancar();
+
+const q=document.getElementById("quien");DEMO.personas.forEach(p=>q.append(new Option(p.nombre+" · "+p.rol+(p.tambien_aut1?" y Autorizador A":""),p.id)));q.addEventListener("change",()=>DEMO.cambiar(Number(q.value)));</script></body></html>
